@@ -1212,7 +1212,13 @@ function genAddNeg() {
   const a = dec(rint(1, 2), 0.1, 30), b = dec(rint(1, 2), 0.1, 30), f = rint(0, 4);
   const forms = [[`−${fmt(a)} + ${fmt(b)}`, -a + b], [`${fmt(Math.min(a, b))} − ${fmt(Math.max(a, b))}`, Math.min(a, b) - Math.max(a, b)], [`−${fmt(a)} − ${fmt(b)}`, -a - b], [`${fmt(a)} + (−${fmt(b)})`, a - b], [`−${fmt(a)} − (−${fmt(b)})`, -a + b]];
   const [q, r] = forms[f];
-  return itNum({ st: SA, again: genAddNeg, q, a: R9(r), hint: v => (Math.sign(v) !== Math.sign(r) ? 'Achte auf das <b>Vorzeichen</b>: Bestimme es zuerst. ' : '') + 'Tipp: + (− …) heißt minus, − (− …) heißt plus.' });
+  const T = [
+    `Vertausche: −${fmt(a)} + ${fmt(b)} = ${fmt(b)} − ${fmt(a)}.`,
+    `Die zweite Zahl ist größer. Rechne ${fmt(Math.max(a, b))} − ${fmt(Math.min(a, b))} und setze ein <b>Minus</b> davor.`,
+    `Zweimal „minus“: Addiere ${fmt(a)} + ${fmt(b)} und setze ein <b>Minus</b> davor.`,
+    `+ (− …) heißt minus: ${fmt(a)} + (−${fmt(b)}) = ${fmt(a)} − ${fmt(b)}.`,
+    `− (− …) heißt plus: −${fmt(a)} − (−${fmt(b)}) = −${fmt(a)} + ${fmt(b)}.`][f];
+  return itNum({ st: SA, again: genAddNeg, q, a: R9(r), hint: v => (Math.sign(v) !== Math.sign(r) ? 'Achte auf das <b>Vorzeichen</b>: Bestimme es zuerst. ' : '') + T });
 }
 function genAddFind() {
   const type = pick(['komma', 'uebertrag', 'uebertrag', 'ok', 'vorz']);
@@ -1300,7 +1306,12 @@ function genVorteil() {
 function genKlammer() {
   const a = dec(1, 10, 40), b = dec(1, 1, 15), c = dec(1, 1, 9), f = rint(0, 3);
   const F = [[`${fmt(a)} − (${fmt(b)} + ${fmt(c)})`, a - b - c, `${fmt(a)} − ${fmt(b)} − ${fmt(c)}`], [`${fmt(a)} − (${fmt(b)} − ${fmt(c)})`, a - b + c, `${fmt(a)} − ${fmt(b)} + ${fmt(c)}`], [`${fmt(a)} + (${fmt(b)} − ${fmt(c)})`, a + b - c, `${fmt(a)} + ${fmt(b)} − ${fmt(c)}`], [`(${fmt(a)} − ${fmt(b)}) − (${fmt(c)} + ${fmt(b)})`, a - b - c - b, `${fmt(a)} − ${fmt(b)} − ${fmt(c)} − ${fmt(b)}`]][f];
-  return itNum({ st: SB, again: genKlammer, q: F[0], a: R9(F[1]), hint: `Minusklammer auflösen: Alle Zeichen in der Klammer drehen sich um. ${F[0]} = ${F[2]}` });
+  const H = [
+    'Vor der Klammer steht ein <b>Minus</b> (Minusklammer): Löse die Klammer auf – alle Zeichen in der Klammer drehen sich um.',
+    'Vor der Klammer steht ein <b>Minus</b> (Minusklammer): Löse die Klammer auf – alle Zeichen in der Klammer drehen sich um. Aus − wird +.',
+    'Vor der Klammer steht ein <b>Plus</b> (Plusklammer): Die Klammer darf man einfach weglassen – die Zeichen in der Klammer bleiben gleich.',
+    'Die erste Klammer hat kein Minus davor: einfach weglassen. Vor der zweiten Klammer steht ein <b>Minus</b> (Minusklammer): Dort drehen sich alle Zeichen um.'][f];
+  return itNum({ st: SB, again: genKlammer, q: F[0], a: R9(F[1]), hint: `${H} ${F[0]} = ${F[2]}` });
 }
 function genRegelFind() {
   const a = dec(1, 3, 9), b = dec(1, 0.5, 2), c = dec(1, 0.2, 1), ok = Math.random() < .35;
