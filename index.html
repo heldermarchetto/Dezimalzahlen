@@ -868,8 +868,13 @@ const dp = x => { const s = Math.abs(R9(x)).toFixed(9).replace(/0+$/, ''); const
 /* Zufallszahl mit genau k Nachkommastellen (letzte Stelle ≠ 0) zwischen lo und hi */
 function dec(k, lo, hi) { const f = 10 ** k; for (let n = 0; n < 200; n++) { const v = rint(Math.ceil(lo * f), Math.floor(hi * f)); if (k === 0 || v % 10) return v / f; } return lo; }
 const P = x => x < 0 ? `(${fmt(x)})` : fmt(x);          // negative Zahlen in Klammern
+/* Zahl aus der Eingabe lesen. Chinesische/japanische Tastaturen liefern oft „breite“ Zeichen:
+   „，“ (sieht aus wie Komma + Leerzeichen), „．“, „０-９“, „、“, „。“ – die werden hier in normale Zeichen umgewandelt. */
 function parseDE(s) {
-  s = String(s).trim().replace(/\s+/g, '').replace(/[−–]/g, '-').replace(',', '.');
+  s = String(s == null ? '' : s);
+  try { s = s.normalize('NFKC'); } catch (e) {}
+  s = s.replace(/[、，﹐،٫]/g, ',').replace(/[。．﹒]/g, '.').replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g, '')
+       .replace(/[−–—﹣－‐‑]/g, '-').replace(',', '.');
   if (!/^-?\d*\.?\d+$/.test(s) && !/^-?\d+\.?$/.test(s)) return NaN;
   return parseFloat(s);
 }
@@ -937,6 +942,15 @@ function mulLines(a, b, o = {}) {
 /* =====================================================================
    AUFGABEN-BAUSTEINE für die Übungsrunden
    ===================================================================== */
+/* Eingabe ist keine Zahl → kurzer Hinweis direkt unter dem Feld (statt stillem Nichtstun) */
+function zahlHinweis(inp) {
+  const row = inp.closest('.exprrow') || inp.parentNode;
+  let h = row.nextElementSibling;
+  if (!h || !h.classList.contains('zahlhinweis')) { h = el('div', { class: 'fb info zahlhinweis' }); row.after(h); }
+  h.innerHTML = 'Das ist noch keine Zahl. Schreibe nur die Zahl, z. B. <b>10,1</b> – ohne Leerzeichen. Für minus tippe auf ±.';
+  inp.focus();
+  inp.addEventListener('input', () => h.remove(), { once: true });
+}
 function signBtn(inp) { return el('button', { class: 'btn sec small pm', html: '±', title: 'Vorzeichen ändern', onclick: () => { const v = inp.value.trim(); inp.value = v.startsWith('−') || v.startsWith('-') ? v.replace(/^[−-]/, '') : '−' + v; inp.focus(); } }); }
 /* Typische Fehler bei Zahlen erkennen → Tipp (Komma verschoben, Vorzeichen, Übertrag) */
 function decTipp(v, a) {
@@ -1012,7 +1026,7 @@ function itFind(o) {   // o = {pre, type, a, expl, st, again, opts}
         const inp = el('input', { class: 'inp ans', inputmode: 'decimal', placeholder: '?' }), go = el('button', { class: 'btn', html: R.exam ? 'Antwort speichern ✓' : 'Prüfen ✓' });
         c.insertBefore(el('div', { class: 'exprrow' }, el('span', { class: 'expr', html: 'Richtiges Ergebnis:' }), inp, signBtn(inp), go), c.querySelector('.fb'));
         let over = false;
-        const chk = () => { if (over) return; const v = parseDE(inp.value); if (isNaN(v)) return; done(v, () => { over = true; inp.disabled = go.disabled = true; }); };
+        const chk = () => { if (over) return; const v = parseDE(inp.value); if (isNaN(v)) { zahlHinweis(inp); return; } done(v, () => { over = true; inp.disabled = go.disabled = true; }); };
         go.addEventListener('click', chk); inp.addEventListener('keydown', e => { if (e.key === 'Enter') chk(); }); setTimeout(() => inp.focus(), 50);
       };
       // Im Test: erst Fehlerart wählen, dann (außer bei „alles richtig“) das Ergebnis – bewertet wird erst am Ende
@@ -1046,7 +1060,7 @@ function itWFfix(o) {   // o = {stmt, ok(boolean), a (richtiger Wert), expl, st,
         const inp = el('input', { class: 'inp ans', inputmode: 'decimal', placeholder: '?' }), go = el('button', { class: 'btn', html: R.exam ? 'Antwort speichern ✓' : 'Prüfen ✓' });
         c.insertBefore(el('div', { class: 'exprrow' }, el('span', { class: 'expr', html: 'Richtig:' }), inp, signBtn(inp), go), c.querySelector('.fb'));
         let over = false;
-        const chk = () => { if (over) return; const val = parseDE(inp.value); if (isNaN(val)) return; done(val, () => { over = true; inp.disabled = go.disabled = true; }); };
+        const chk = () => { if (over) return; const val = parseDE(inp.value); if (isNaN(val)) { zahlHinweis(inp); return; } done(val, () => { over = true; inp.disabled = go.disabled = true; }); };
         go.addEventListener('click', chk); inp.addEventListener('keydown', e => { if (e.key === 'Enter') chk(); }); setTimeout(() => inp.focus(), 50);
       };
       [['✔ richtig', true], ['✘ falsch', false]].forEach(([t, v]) => {
@@ -1141,7 +1155,7 @@ function runHeftTask(host, t) {
     let tries = 0, over = !!ST.stars[sid];
     if (over) { inp.value = fmt(it.a); inp.classList.add('right'); fb.className = 'fb ok'; fb.innerHTML = '✅ richtig'; }
     const chk = () => {
-      if (over) return; const v = parseDE(inp.value); if (isNaN(v)) return;
+      if (over) return; const v = parseDE(inp.value); if (isNaN(v)) { fb.className = 'fb info'; fb.innerHTML = 'Schreibe nur eine Zahl, z. B. 10,1 (ohne Leerzeichen oder Buchstaben).'; return; }
       if (same(v, it.a)) { over = true; inp.classList.add('right'); award(sid); fb.className = 'fb ok'; fb.innerHTML = '✅ richtig'; return; }
       miss(); tries++;
       if (tries >= 2) { over = true; fb.className = 'fb err'; fb.innerHTML = T('❌ Richtig ist <b>' + fmt(it.a) + '</b>. Suche den Fehler in deinem Heft und verbessere ihn mit einer anderen Farbe.' + (it.sol ? '<div class="solbox">' + it.sol + '</div>' : '')); }
